@@ -1,9 +1,9 @@
-<!DOCTYPE html>
+ <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Dova AI</title>
+  <title>DQS AI</title>
   <style>
     :root {
       --bg: #131314;
@@ -221,9 +221,9 @@
 <body>
 
   <header>
-    <div class="brand">✦ Dova AI</div>
+    <div class="brand">✦ DQS</div>
     <div class="controls">
-      <input type="password" id="apiKey" placeholder="Paste gsk_... Groq key...">
+      <input type="password" id="apiKey" placeholder="Paste sk-or-... OpenRouter key...">
       <button class="btn-small" onclick="saveKey()">Save Key</button>
       <button class="btn-small" onclick="clearChat()">+ New Chat</button>
     </div>
@@ -233,14 +233,14 @@
     <div class="chat-inner" id="chat-feed">
       <div class="welcome" id="welcome-screen">
         <h2>Hello! How can I help today?</h2>
-        <p>Paste your free Groq API key (gsk_...) at the top right, then start chatting.</p>
+        <p>Paste your free OpenRouter API key (sk-or-...) at the top right, then start chatting.</p>
       </div>
     </div>
   </div>
 
   <div class="input-area">
     <div class="input-box">
-      <textarea id="prompt" rows="1" placeholder="Ask Dova AI anything..."></textarea>
+      <textarea id="prompt" rows="1" placeholder="Ask DQS anything..."></textarea>
       <button id="sendBtn" onclick="sendMessage()" title="Send">↑</button>
     </div>
   </div>
@@ -253,19 +253,19 @@
     const sendBtn = document.getElementById('sendBtn');
 
     let conversationHistory = [
-      { role: 'system', content: 'You are Dova AI, a helpful, smart, and friendly assistant.' }
+      { role: 'system', content: 'You are DQS, a helpful, smart, and friendly assistant.' }
     ];
 
-    keyInput.value = localStorage.getItem('groq_key') || '';
+    keyInput.value = localStorage.getItem('openrouter_key') || '';
 
     function saveKey() {
-      localStorage.setItem('groq_key', keyInput.value.trim());
-      alert('Groq API key saved safely in your browser!');
+      localStorage.setItem('openrouter_key', keyInput.value.trim());
+      alert('API key saved safely in your browser!');
     }
 
     function clearChat() {
       conversationHistory = [
-        { role: 'system', content: 'You are Dova AI, a helpful, smart, and friendly assistant.' }
+        { role: 'system', content: 'You are DQS, a helpful, smart, and friendly assistant.' }
       ];
       chatFeed.innerHTML = `
         <div class="welcome" id="welcome-screen">
@@ -313,7 +313,7 @@
       const key = keyInput.value.trim();
       const text = promptInput.value.trim();
 
-      if (!key) return alert('Paste your free Groq API key (gsk_...) in the top bar first!');
+      if (!key) return alert('Paste your free OpenRouter API key (sk-or-...) in the top bar first!');
       if (!text) return;
 
       appendMessage('user', text);
@@ -326,14 +326,16 @@
       const aiBubble = appendMessage('ai', 'Thinking...');
 
       try {
-        const res = await fetch('https://groq.com', {
+        const res = await fetch('https://openrouter.ai', {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
-            'Authorization': 'Bearer ' + key
+            'Authorization': 'Bearer ' + key,
+            'HTTP-Referer': window.location.href,
+            'X-Title': 'DQS AI'
           },
           body: JSON.stringify({
-            model: 'llama-3.3-70b-versatile',
+            model: 'openrouter/free',
             messages: conversationHistory
           })
         });
