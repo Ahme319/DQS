@@ -309,11 +309,8 @@
       return bubble;
     }
 
-    async function sendMessage() {
-      const key = keyInput.value.trim();
+         async function sendMessage() {
       const text = promptInput.value.trim();
-
-      if (!key) return alert('Paste your free OpenRouter API key (sk-or-...) in the top bar first!');
       if (!text) return;
 
       appendMessage('user', text);
@@ -326,32 +323,21 @@
       const aiBubble = appendMessage('ai', 'Thinking...');
 
       try {
-        const res = await fetch('https://openrouter.ai', {
+        const res = await fetch('https://pollinations.ai', {
           method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': 'Bearer ' + key,
-            'HTTP-Referer': window.location.href,
-            'X-Title': 'DQS AI'
-          },
+          headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            model: 'openrouter/free',
+            model: 'openai',
             messages: conversationHistory
           })
         });
 
         const data = await res.json();
-
-        if (data.error) {
-          aiBubble.textContent = 'API Error: ' + data.error.message;
-          conversationHistory.pop();
-        } else {
-          const reply = data.choices[0].message.content;
-          aiBubble.textContent = reply;
-          conversationHistory.push({ role: 'assistant', content: reply });
-        }
+        const reply = data.choices[0].message.content;
+        aiBubble.textContent = reply;
+        conversationHistory.push({ role: 'assistant', content: reply });
       } catch (err) {
-        aiBubble.textContent = 'Network Error: ' + err.message;
+        aiBubble.textContent = 'Error: ' + err.message;
         conversationHistory.pop();
       } finally {
         sendBtn.disabled = false;
@@ -360,5 +346,3 @@
       }
     }
   </script>
-</body>
-</html>
