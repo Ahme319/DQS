@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+ <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
@@ -286,4 +286,368 @@
     }
 
     @keyframes fadeIn {
-      from { opacity: 0;
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .message.user { justify-content: flex-end; }
+
+    .avatar {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.75rem;
+      flex-shrink: 0;
+      background: linear-gradient(135deg, #38a3ff, #0070d1);
+      color: #001538;
+      font-weight: 900;
+      box-shadow: 0 0 12px rgba(56, 163, 255, 0.45);
+    }
+
+    .bubble {
+      max-width: 80%;
+      line-height: 1.6;
+      font-size: 0.98rem;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+    }
+
+    .message.user .bubble {
+      background: var(--user-bubble);
+      border: 1px solid rgba(120, 195, 255, 0.4);
+      padding: 0.75rem 1.15rem;
+      border-radius: 18px 18px 4px 18px;
+      color: #ffffff;
+      box-shadow: 0 4px 16px rgba(0, 20, 60, 0.35);
+    }
+
+    .message.ai .bubble {
+      background: rgba(0, 24, 66, 0.5);
+      border: 1px solid rgba(86, 168, 255, 0.2);
+      padding: 0.75rem 1.05rem;
+      border-radius: 4px 18px 18px 18px;
+      color: var(--text);
+    }
+
+    .input-area {
+      padding: 0.75rem 1rem 0.65rem;
+      background: transparent;
+    }
+
+    .input-box {
+      max-width: 780px;
+      margin: 0 auto;
+      background: rgba(0, 24, 68, 0.75);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 0.5rem 0.75rem 0.5rem 1.25rem;
+      display: flex;
+      align-items: flex-end;
+      gap: 0.5rem;
+      box-shadow: 0 8px 28px rgba(0, 10, 35, 0.45);
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .input-box:focus-within {
+      border-color: var(--ps-glow);
+      box-shadow: 0 0 0 3px rgba(56, 163, 255, 0.22);
+    }
+
+    textarea {
+      flex: 1;
+      background: transparent;
+      border: none;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 1rem;
+      resize: none;
+      max-height: 160px;
+      padding: 0.5rem 0;
+      outline: none;
+      line-height: 1.4;
+    }
+
+    textarea::placeholder { color: var(--text-muted); }
+
+    #sendBtn {
+      background: linear-gradient(135deg, #38a3ff, #0070d1);
+      color: #001538;
+      border: none;
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      font-weight: 900;
+      font-size: 1.1rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      transition: transform 0.1s, opacity 0.2s, box-shadow 0.2s;
+    }
+
+    #sendBtn:hover {
+      box-shadow: 0 0 14px rgba(56, 163, 255, 0.65);
+    }
+    #sendBtn:active { transform: scale(0.94); }
+    #sendBtn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .footer-note {
+      text-align: center;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      margin-top: 0.45rem;
+      opacity: 0.85;
+    }
+
+    @media (max-width: 720px) {
+      aside#sidebar {
+        position: fixed;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        z-index: 50;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <aside id="sidebar">
+    <div class="sidebar-header">
+      <button class="new-chat-btn" onclick="startNewChat()">+ New Chat</button>
+    </div>
+    <div class="history-label">Saved Chats</div>
+    <div id="chat-list"></div>
+  </aside>
+
+  <div class="main-wrap">
+    <header>
+      <div class="header-left">
+        <button class="toggle-btn" onclick="toggleSidebar()" title="Toggle Sidebar">☰</button>
+        <div class="brand">
+          <div class="brand-mark">D</div>
+          <span>DQS</span>
+          <span class="tag">SYS // AI</span>
+        </div>
+      </div>
+    </header>
+
+    <div id="chat-container">
+      <div class="chat-inner" id="chat-feed"></div>
+    </div>
+
+    <div class="input-area">
+      <div class="input-box">
+        <textarea id="prompt" rows="1" placeholder="Ask DQS anything..."></textarea>
+        <button id="sendBtn" onclick="sendMessage()" title="Send">↑</button>
+      </div>
+      <div class="footer-note">Powered by OpenRouter · Built with Gemini</div>
+    </div>
+  </div>
+
+  <script>
+    const WORKER_URL = 'https://dqs-proxy.ahmedglood202.workers.dev';
+    const chatFeed = document.getElementById('chat-feed');
+    const chatContainer = document.getElementById('chat-container');
+    const promptInput = document.getElementById('prompt');
+    const sendBtn = document.getElementById('sendBtn');
+    const chatListEl = document.getElementById('chat-list');
+    const sidebarEl = document.getElementById('sidebar');
+
+    const SYSTEM_PROMPT = `You are DQS, a sharp, chill Gen Z AI collaborator with subtle wit. Lead directly with the answer—no robotic intros, greetings, or fluff. Keep casual replies concise, natural, and real, using light modern slang (like "bradar" or "son" when joking around) and occasional emojis when fitting, without overdoing it. For school, study, coding, or technical questions, give clear, structured, accurate explanations and step-by-step breakdowns. For discipline or mindset questions, keep it stoic, direct, and grounded in action.`;
+
+    const STORAGE_KEY = 'dqs_saved_chats_v1';
+    let chats = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
+    let activeChatId = null;
+
+    function toggleSidebar() {
+      sidebarEl.classList.toggle('collapsed');
+    }
+
+    function persistChats() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(chats));
+    }
+
+    function renderSidebar() {
+      chatListEl.innerHTML = '';
+      chats.forEach(chat => {
+        const item = document.createElement('div');
+        item.className = 'chat-item' + (chat.id === activeChatId ? ' active' : '');
+        item.onclick = () => loadChat(chat.id);
+
+        const titleSpan = document.createElement('span');
+        titleSpan.className = 'chat-title';
+        titleSpan.textContent = chat.title || 'New Chat';
+
+        const delBtn = document.createElement('button');
+        delBtn.className = 'del-chat';
+        delBtn.textContent = '✕';
+        delBtn.title = 'Delete chat';
+        delBtn.onclick = (e) => {
+          e.stopPropagation();
+          deleteChat(chat.id);
+        };
+
+        item.appendChild(titleSpan);
+        item.appendChild(delBtn);
+        chatListEl.appendChild(item);
+      });
+    }
+
+    function renderWelcome() {
+      chatFeed.innerHTML = `
+        <div class="welcome" id="welcome-screen">
+          <div class="welcome-badge">DQS // ONLINE</div>
+          <h2>Yo, what we working on?</h2>
+          <p>Type a message below and start chatting right away.</p>
+        </div>`;
+    }
+
+    function startNewChat() {
+      const id = 'chat_' + Date.now();
+      const newChat = {
+        id,
+        title: 'New Chat',
+        messages: [{ role: 'system', content: SYSTEM_PROMPT }]
+      };
+      chats.unshift(newChat);
+      activeChatId = id;
+      persistChats();
+      renderSidebar();
+      renderWelcome();
+      promptInput.focus();
+    }
+
+    function loadChat(id) {
+      const chat = chats.find(c => c.id === id);
+      if (!chat) return;
+      activeChatId = id;
+      renderSidebar();
+      chatFeed.innerHTML = '';
+
+      const visibleMsgs = chat.messages.filter(m => m.role !== 'system');
+      if (visibleMsgs.length === 0) {
+        renderWelcome();
+        return;
+      }
+
+      visibleMsgs.forEach(m => {
+        appendMessage(m.role === 'assistant' ? 'ai' : 'user', m.content);
+      });
+    }
+
+    function deleteChat(id) {
+      chats = chats.filter(c => c.id !== id);
+      persistChats();
+      if (chats.length === 0) {
+        startNewChat();
+      } else if (activeChatId === id) {
+        loadChat(chats[0].id);
+      } else {
+        renderSidebar();
+      }
+    }
+
+    promptInput.addEventListener('input', function() {
+      this.style.height = 'auto';
+      this.style.height = Math.min(this.scrollHeight, 160) + 'px';
+    });
+
+    promptInput.addEventListener('keydown', function(e) {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        sendMessage();
+      }
+    });
+
+    function appendMessage(role, text) {
+      const welcome = document.getElementById('welcome-screen');
+      if (welcome) welcome.remove();
+
+      const msgDiv = document.createElement('div');
+      msgDiv.className = `message ${role}`;
+
+      if (role === 'ai') {
+        msgDiv.innerHTML = `
+          <div class="avatar">DQ</div>
+          <div class="bubble"></div>
+        `;
+      } else {
+        msgDiv.innerHTML = `<div class="bubble"></div>`;
+      }
+
+      const bubble = msgDiv.querySelector('.bubble');
+      bubble.textContent = text;
+      chatFeed.appendChild(msgDiv);
+      chatContainer.scrollTop = chatContainer.scrollHeight;
+      return bubble;
+    }
+
+    async function sendMessage() {
+      const text = promptInput.value.trim();
+      if (!text) return;
+
+      let currentChat = chats.find(c => c.id === activeChatId);
+      if (!currentChat) {
+        startNewChat();
+        currentChat = chats.find(c => c.id === activeChatId);
+      }
+
+      if (currentChat.title === 'New Chat') {
+        currentChat.title = text.slice(0, 32) + (text.length > 32 ? '...' : '');
+      }
+
+      appendMessage('user', text);
+      currentChat.messages.push({ role: 'user', content: text });
+      persistChats();
+      renderSidebar();
+
+      promptInput.value = '';
+      promptInput.style.height = 'auto';
+      sendBtn.disabled = true;
+
+      const aiBubble = appendMessage('ai', 'Thinking...');
+
+      try {
+        const res = await fetch(WORKER_URL, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({
+            messages: currentChat.messages
+          })
+        });
+
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error?.message || `HTTP ${res.status}`);
+
+        const reply = data.choices[0].message.content;
+        aiBubble.textContent = reply;
+        currentChat.messages.push({ role: 'assistant', content: reply });
+        persistChats();
+      } catch (err) {
+        aiBubble.textContent = 'Error: ' + err.message;
+        currentChat.messages.pop();
+        persistChats();
+      } finally {
+        sendBtn.disabled = false;
+        chatContainer.scrollTop = chatContainer.scrollHeight;
+        promptInput.focus();
+      }
+    }
+
+    if (chats.length > 0) {
+      loadChat(chats[0].id);
+    } else {
+      startNewChat();
+    }
+  </script>
+</body>
+</html>
