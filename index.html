@@ -1,215 +1,422 @@
- <script>
-    const keyInput = document.getElementById('apiKey');
-    const chatFeed = document.getElementById('chat-feed');
-    const chatContainer = document.getElementById('chat-container');
-    const promptInput = document.getElementById('prompt');
-    const sendBtn = document.getElementById('sendBtn');
-    const chatListEl = document.getElementById('chat-list');
-    const sidebarEl = document.getElementById('sidebar');
-
-    const SYSTEM_PROMPT = `You are DQS, a sharp, chill Gen Z AI collaborator with subtle wit. Lead directly with the answer—no robotic intros, greetings, or fluff. Keep casual replies concise, natural, and real, using light modern slang (like "bradar" or "son" when joking around) and occasional emojis when fitting, without overdoing it. For school, study, coding, or technical questions, give clear, structured, accurate explanations and step-by-step breakdowns. For discipline or mindset questions, keep it stoic, direct, and grounded in action.`;
-
-    const STORAGE_KEY = 'dqs_saved_chats_v1';
-    let chats = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
-    let activeChatId = null;
-
-    keyInput.value = localStorage.getItem('openrouter_key') || '';
-
-    function saveKey() {
-      localStorage.setItem('openrouter_key', keyInput.value.trim());
-      alert('API key saved in your browser!');
+ <!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DQS AI</title>
+  <style>
+    :root {
+      /* PS4 Flow Royal Blue Palette */
+      --ps-deep: #001538;
+      --ps-mid: #003791;
+      --ps-bright: #0070d1;
+      --ps-glow: #38a3ff;
+      --sidebar-bg: rgba(0, 16, 44, 0.88);
+      --surface: rgba(0, 42, 112, 0.55);
+      --surface-hover: rgba(0, 82, 180, 0.65);
+      --user-bubble: linear-gradient(135deg, #0070d1, #0047ab);
+      --text: #f0f6ff;
+      --text-muted: #9ec5f8;
+      --border: rgba(86, 168, 255, 0.28);
     }
 
-    function toggleSidebar() {
-      sidebarEl.classList.toggle('collapsed');
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background:
+        radial-gradient(ellipse at 75% 15%, rgba(0, 112, 209, 0.55) 0%, transparent 55%),
+        radial-gradient(ellipse at 20% 85%, rgba(0, 55, 145, 0.75) 0%, transparent 60%),
+        linear-gradient(145deg, #001a4d 0%, #003791 48%, #00112e 100%);
+      color: var(--text);
+      display: flex;
+      height: 100vh;
+      overflow: hidden;
     }
 
-    function persistChats() {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(chats));
+    /* Sidebar */
+    aside#sidebar {
+      width: 260px;
+      background: var(--sidebar-bg);
+      backdrop-filter: blur(14px);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+      transition: margin-left 0.22s ease;
     }
 
-    function renderSidebar() {
-      chatListEl.innerHTML = '';
-      chats.forEach(chat => {
-        const item = document.createElement('div');
-        item.className = 'chat-item' + (chat.id === activeChatId ? ' active' : '');
-        item.onclick = () => loadChat(chat.id);
-
-        const titleSpan = document.createElement('span');
-        titleSpan.className = 'chat-title';
-        titleSpan.textContent = chat.title || 'New Chat';
-
-        const delBtn = document.createElement('button');
-        delBtn.className = 'del-chat';
-        delBtn.textContent = '✕';
-        delBtn.title = 'Delete chat';
-        delBtn.onclick = (e) => {
-          e.stopPropagation();
-          deleteChat(chat.id);
-        };
-
-        item.appendChild(titleSpan);
-        item.appendChild(delBtn);
-        chatListEl.appendChild(item);
-      });
+    aside#sidebar.collapsed {
+      margin-left: -260px;
     }
 
-    function renderWelcome() {
-      chatFeed.innerHTML = `
-        <div class="welcome" id="welcome-screen">
-          <div class="welcome-badge">DQS // ONLINE</div>
-          <h2>Yo, what we working on?</h2>
-          <p>Drop your OpenRouter key (sk-or-...) up top and start chatting.</p>
-        </div>`;
+    .sidebar-header {
+      padding: 0.9rem;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      gap: 0.5rem;
     }
 
-    function startNewChat() {
-      const id = 'chat_' + Date.now();
-      const newChat = {
-        id,
-        title: 'New Chat',
-        messages: [{ role: 'system', content: SYSTEM_PROMPT }]
-      };
-      chats.unshift(newChat);
-      activeChatId = id;
-      persistChats();
-      renderSidebar();
-      renderWelcome();
-      promptInput.focus();
+    .new-chat-btn {
+      flex: 1;
+      background: linear-gradient(135deg, #0070d1, #0050b3);
+      color: #fff;
+      border: 1px solid rgba(130, 195, 255, 0.4);
+      padding: 0.55rem 0.85rem;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+      transition: 0.2s;
+      box-shadow: 0 4px 14px rgba(0, 112, 209, 0.35);
     }
 
-    function loadChat(id) {
-      const chat = chats.find(c => c.id === id);
-      if (!chat) return;
-      activeChatId = id;
-      renderSidebar();
-      chatFeed.innerHTML = '';
-
-      const visibleMsgs = chat.messages.filter(m => m.role !== 'system');
-      if (visibleMsgs.length === 0) {
-        renderWelcome();
-        return;
-      }
-
-      visibleMsgs.forEach(m => {
-        appendMessage(m.role === 'assistant' ? 'ai' : 'user', m.content);
-      });
+    .new-chat-btn:hover {
+      filter: brightness(1.1);
     }
 
-    function deleteChat(id) {
-      chats = chats.filter(c => c.id !== id);
-      persistChats();
-      if (chats.length === 0) {
-        startNewChat();
-      } else if (activeChatId === id) {
-        loadChat(chats[0].id);
-      } else {
-        renderSidebar();
-      }
+    .history-label {
+      padding: 0.75rem 1rem 0.35rem;
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: var(--text-muted);
+      font-weight: 700;
     }
 
-    promptInput.addEventListener('input', function() {
-      this.style.height = 'auto';
-      this.style.height = Math.min(this.scrollHeight, 160) + 'px';
-    });
-
-    promptInput.addEventListener('keydown', function(e) {
-      if (e.key === 'Enter' && !e.shiftKey) {
-        e.preventDefault();
-        sendMessage();
-      }
-    });
-
-    function appendMessage(role, text) {
-      const welcome = document.getElementById('welcome-screen');
-      if (welcome) welcome.remove();
-
-      const msgDiv = document.createElement('div');
-      msgDiv.className = `message ${role}`;
-
-      if (role === 'ai') {
-        msgDiv.innerHTML = `
-          <div class="avatar">DQ</div>
-          <div class="bubble"></div>
-        `;
-      } else {
-        msgDiv.innerHTML = `<div class="bubble"></div>`;
-      }
-
-      const bubble = msgDiv.querySelector('.bubble');
-      bubble.textContent = text;
-      chatFeed.appendChild(msgDiv);
-      chatContainer.scrollTop = chatContainer.scrollHeight;
-      return bubble;
+    #chat-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 0.35rem 0.65rem 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
     }
 
-    async function sendMessage() {
-      const text = promptInput.value.trim();
-      const apiKey = keyInput.value.trim() || localStorage.getItem('openrouter_key') || '';
-      if (!text) return;
-
-      if (!apiKey) {
-        alert('Paste your OpenRouter API key (sk-or-...) at the top right first!');
-        return;
-      }
-
-      let currentChat = chats.find(c => c.id === activeChatId);
-      if (!currentChat) {
-        startNewChat();
-        currentChat = chats.find(c => c.id === activeChatId);
-      }
-
-      if (currentChat.title === 'New Chat') {
-        currentChat.title = text.slice(0, 32) + (text.length > 32 ? '...' : '');
-      }
-
-      appendMessage('user', text);
-      currentChat.messages.push({ role: 'user', content: text });
-      persistChats();
-      renderSidebar();
-
-      promptInput.value = '';
-      promptInput.style.height = 'auto';
-      sendBtn.disabled = true;
-
-      const aiBubble = appendMessage('ai', 'Thinking...');
-
-      try {
-        const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${apiKey}`
-          },
-          body: JSON.stringify({
-            model: 'openrouter/free',
-            messages: currentChat.messages
-          })
-        });
-
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error?.message || `HTTP ${res.status}`);
-
-        const reply = data.choices[0].message.content;
-        aiBubble.textContent = reply;
-        currentChat.messages.push({ role: 'assistant', content: reply });
-        persistChats();
-      } catch (err) {
-        aiBubble.textContent = 'Error: ' + err.message;
-        currentChat.messages.pop();
-        persistChats();
-      } finally {
-        sendBtn.disabled = false;
-        chatContainer.scrollTop = chatContainer.scrollHeight;
-        promptInput.focus();
-      }
+    .chat-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.4rem;
+      padding: 0.55rem 0.75rem;
+      border-radius: 9px;
+      font-size: 0.86rem;
+      color: var(--text-muted);
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: 0.15s;
     }
 
-    if (chats.length > 0) {
-      loadChat(chats[0].id);
-    } else {
-      startNewChat();
+    .chat-item:hover {
+      background: var(--surface);
+      color: var(--text);
     }
-  </script>
-</body>
-</html>
+
+    .chat-item.active {
+      background: var(--surface-hover);
+      border-color: rgba(86, 168, 255, 0.45);
+      color: #fff;
+      font-weight: 600;
+    }
+
+    .chat-title {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      flex: 1;
+    }
+
+    .del-chat {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 0.9rem;
+      cursor: pointer;
+      padding: 0 0.25rem;
+      border-radius: 4px;
+      opacity: 0.65;
+    }
+
+    .del-chat:hover {
+      opacity: 1;
+      color: #ff7b7b;
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    /* Main Area */
+    .main-wrap {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      height: 100vh;
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.8rem 1.25rem;
+      border-bottom: 1px solid var(--border);
+      background: rgba(0, 21, 56, 0.55);
+      backdrop-filter: blur(10px);
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    .header-left {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    .toggle-btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      cursor: pointer;
+      font-size: 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: 0.2s;
+    }
+
+    .toggle-btn:hover {
+      background: var(--surface-hover);
+      border-color: var(--ps-glow);
+    }
+
+    /* Custom DQS Brand */
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-weight: 800;
+      font-size: 1.2rem;
+      letter-spacing: 0.22em;
+      color: #ffffff;
+      text-transform: uppercase;
+      user-select: none;
+    }
+
+    .brand-mark {
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      background: linear-gradient(135deg, #38a3ff, #0070d1);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.85rem;
+      font-weight: 900;
+      letter-spacing: 0;
+      color: #001538;
+      box-shadow: 0 0 16px rgba(56, 163, 255, 0.6);
+      transform: skewX(-6deg);
+    }
+
+    .brand span.tag {
+      font-size: 0.65rem;
+      letter-spacing: 0.1em;
+      padding: 0.18rem 0.45rem;
+      border-radius: 4px;
+      background: rgba(56, 163, 255, 0.18);
+      border: 1px solid rgba(110, 185, 255, 0.45);
+      color: #bde0ff;
+      font-weight: 600;
+    }
+
+    .controls {
+      display: flex;
+      gap: 0.5rem;
+      align-items: center;
+    }
+
+    .controls input {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      padding: 0.45rem 0.85rem;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      width: 210px;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .controls input::placeholder { color: var(--text-muted); }
+    .controls input:focus { border-color: var(--ps-glow); }
+
+    .btn-small {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 0.45rem 0.9rem;
+      border-radius: 10px;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+
+    .btn-small:hover {
+      background: var(--surface-hover);
+      border-color: var(--ps-glow);
+    }
+
+    #chat-container {
+      flex: 1;
+      overflow-y: auto;
+      padding: 1.5rem 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+
+    .chat-inner {
+      width: 100%;
+      max-width: 780px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+    }
+
+    .welcome {
+      text-align: center;
+      margin: auto 0;
+      padding: 3rem 1rem;
+    }
+
+    .welcome-badge {
+      display: inline-block;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.78rem;
+      letter-spacing: 0.25em;
+      color: #cbe6ff;
+      border: 1px solid rgba(110, 185, 255, 0.45);
+      background: rgba(0, 112, 209, 0.3);
+      padding: 0.3rem 0.8rem;
+      border-radius: 6px;
+      margin-bottom: 0.85rem;
+    }
+
+    .welcome h2 {
+      font-size: 2rem;
+      margin: 0 0 0.5rem;
+      color: #ffffff;
+      text-shadow: 0 2px 18px rgba(0, 112, 209, 0.5);
+    }
+
+    .welcome p { color: var(--text-muted); margin: 0; }
+
+    .message {
+      display: flex;
+      gap: 0.85rem;
+      align-items: flex-start;
+      animation: fadeIn 0.2s ease-out;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .message.user { justify-content: flex-end; }
+
+    .avatar {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.75rem;
+      flex-shrink: 0;
+      background: linear-gradient(135deg, #38a3ff, #0070d1);
+      color: #001538;
+      font-weight: 900;
+      box-shadow: 0 0 12px rgba(56, 163, 255, 0.45);
+    }
+
+    .bubble {
+      max-width: 80%;
+      line-height: 1.6;
+      font-size: 0.98rem;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+    }
+
+    .message.user .bubble {
+      background: var(--user-bubble);
+      border: 1px solid rgba(120, 195, 255, 0.4);
+      padding: 0.75rem 1.15rem;
+      border-radius: 18px 18px 4px 18px;
+      color: #ffffff;
+      box-shadow: 0 4px 16px rgba(0, 20, 60, 0.35);
+    }
+
+    .message.ai .bubble {
+      background: rgba(0, 24, 66, 0.5);
+      border: 1px solid rgba(86, 168, 255, 0.2);
+      padding: 0.75rem 1.05rem;
+      border-radius: 4px 18px 18px 18px;
+      color: var(--text);
+    }
+
+    .input-area {
+      padding: 0.75rem 1rem 0.65rem;
+      background: transparent;
+    }
+
+    .input-box {
+      max-width: 780px;
+      margin: 0 auto;
+      background: rgba(0, 24, 68, 0.75);
+      backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 0.5rem 0.75rem 0.5rem 1.25rem;
+      display: flex;
+      align-items: flex-end;
+      gap: 0.5rem;
+      box-shadow: 0 8px 28px rgba(0, 10, 35, 0.45);
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .input-box:focus-within {
+      border-color: var(--ps-glow);
+      box-shadow: 0 0 0 3px rgba(56, 163, 255, 0.22);
+    }
+
+    textarea {
+      flex: 1;
+      background: transparent;
+      border: none;
+      color: var(--text);
+      font-family: inherit;
+      font-size: 1rem;
+      resize: none;
+      max-height: 160px;
+      padding: 0.5rem 0;
+      outline: none;
+      line-height: 1.4;
+    }
+
+    textarea::placeholder { color: var(--text-muted); }
+
+    #sendBtn {
+      background: linear-gradient(135deg, #38a3ff, #0070d1);
+      color: #001538;
+      border: none;
+      width: 38px;
