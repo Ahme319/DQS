@@ -163,7 +163,7 @@
     }
 
     .input-area {
-      padding: 0.75rem 1rem 1.25rem;
+      padding: 0.75rem 1rem 0.65rem;
       background: var(--bg);
     }
 
@@ -216,6 +216,14 @@
     #sendBtn:hover { opacity: 0.9; }
     #sendBtn:active { transform: scale(0.94); }
     #sendBtn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+    .footer-note {
+      text-align: center;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      margin-top: 0.45rem;
+      opacity: 0.7;
+    }
   </style>
 </head>
 <body>
@@ -232,8 +240,8 @@
   <div id="chat-container">
     <div class="chat-inner" id="chat-feed">
       <div class="welcome" id="welcome-screen">
-        <h2>Hello! How can I help today?</h2>
-        <p>Paste your free OpenRouter API key (sk-or-...) at the top right, then start chatting.</p>
+        <h2>Yo, what we working on?</h2>
+        <p>Drop your OpenRouter key (sk-or-...) up top and start chatting.</p>
       </div>
     </div>
   </div>
@@ -243,6 +251,7 @@
       <textarea id="prompt" rows="1" placeholder="Ask DQS anything..."></textarea>
       <button id="sendBtn" onclick="sendMessage()" title="Send">↑</button>
     </div>
+    <div class="footer-note">Powered by OpenRouter · Built with Gemini</div>
   </div>
 
   <script>
@@ -252,24 +261,26 @@
     const promptInput = document.getElementById('prompt');
     const sendBtn = document.getElementById('sendBtn');
 
+    const SYSTEM_PROMPT = `You are DQS, a sharp, chill Gen Z AI collaborator with subtle wit. Lead directly with the answer—no robotic intros, greetings, or fluff. Keep casual replies concise, natural, and real, using light modern slang (like "bradar" or "son" when joking around) and occasional emojis when fitting, without overdoing it. For school, study, coding, or technical questions, give clear, structured, accurate explanations and step-by-step breakdowns. For discipline or mindset questions, keep it stoic, direct, and grounded in action.`;
+
     let conversationHistory = [
-      { role: 'system', content: 'You are DQS, a helpful, smart, and friendly assistant.' }
+      { role: 'system', content: SYSTEM_PROMPT }
     ];
 
     keyInput.value = localStorage.getItem('openrouter_key') || '';
 
     function saveKey() {
       localStorage.setItem('openrouter_key', keyInput.value.trim());
-      alert('API key saved safely in your browser!');
+      alert('API key saved in your browser!');
     }
 
     function clearChat() {
       conversationHistory = [
-        { role: 'system', content: 'You are DQS, a helpful, smart, and friendly assistant.' }
+        { role: 'system', content: SYSTEM_PROMPT }
       ];
       chatFeed.innerHTML = `
         <div class="welcome" id="welcome-screen">
-          <h2>Hello! How can I help today?</h2>
+          <h2>Yo, what we working on?</h2>
           <p>Start a new conversation below.</p>
         </div>`;
     }
@@ -309,9 +320,15 @@
       return bubble;
     }
 
-         async function sendMessage() {
+    async function sendMessage() {
       const text = promptInput.value.trim();
+      const apiKey = keyInput.value.trim() || localStorage.getItem('openrouter_key') || '';
       if (!text) return;
+
+      if (!apiKey) {
+        alert('Paste your OpenRouter API key (sk-or-...) at the top right first!');
+        return;
+      }
 
       appendMessage('user', text);
       conversationHistory.push({ role: 'user', content: text });
@@ -323,16 +340,21 @@
       const aiBubble = appendMessage('ai', 'Thinking...');
 
       try {
-        const res = await fetch('https://pollinations.ai', {
+        const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${apiKey}`
+          },
           body: JSON.stringify({
-            model: 'openai',
+            model: 'openrouter/free',
             messages: conversationHistory
           })
         });
 
         const data = await res.json();
+        if (!res.ok) throw new Error(data.error?.message || `HTTP ${res.status}`);
+
         const reply = data.choices[0].message.content;
         aiBubble.textContent = reply;
         conversationHistory.push({ role: 'assistant', content: reply });
@@ -346,3 +368,5 @@
       }
     }
   </script>
+</body>
+</html>
