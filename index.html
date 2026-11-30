@@ -6,14 +6,18 @@
   <title>DQS AI</title>
   <style>
     :root {
-      --bg: #131314;
-      --surface: #1e1f20;
-      --surface-hover: #282a2c;
-      --user-bubble: #2b2d30;
-      --text: #e3e3e3;
-      --text-muted: #9aa0a6;
-      --accent: #a8c7fa;
-      --border: #333537;
+      /* PS4 Flow Royal Blue Palette */
+      --ps-deep: #001538;
+      --ps-mid: #003791;
+      --ps-bright: #0070d1;
+      --ps-glow: #38a3ff;
+      --sidebar-bg: rgba(0, 16, 44, 0.88);
+      --surface: rgba(0, 42, 112, 0.55);
+      --surface-hover: rgba(0, 82, 180, 0.65);
+      --user-bubble: linear-gradient(135deg, #0070d1, #0047ab);
+      --text: #f0f6ff;
+      --text-muted: #9ec5f8;
+      --border: rgba(86, 168, 255, 0.28);
     }
 
     * { box-sizing: border-box; }
@@ -21,34 +25,215 @@
     body {
       margin: 0;
       font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background-color: var(--bg);
+      background:
+        radial-gradient(ellipse at 75% 15%, rgba(0, 112, 209, 0.55) 0%, transparent 55%),
+        radial-gradient(ellipse at 20% 85%, rgba(0, 55, 145, 0.75) 0%, transparent 60%),
+        linear-gradient(145deg, #001a4d 0%, #003791 48%, #00112e 100%);
       color: var(--text);
       display: flex;
-      flex-direction: column;
       height: 100vh;
       overflow: hidden;
+    }
+
+    /* Sidebar */
+    aside#sidebar {
+      width: 260px;
+      background: var(--sidebar-bg);
+      backdrop-filter: blur(14px);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      flex-shrink: 0;
+      transition: margin-left 0.22s ease;
+    }
+
+    aside#sidebar.collapsed {
+      margin-left: -260px;
+    }
+
+    .sidebar-header {
+      padding: 0.9rem;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      gap: 0.5rem;
+    }
+
+    .new-chat-btn {
+      flex: 1;
+      background: linear-gradient(135deg, #0070d1, #0050b3);
+      color: #fff;
+      border: 1px solid rgba(130, 195, 255, 0.4);
+      padding: 0.55rem 0.85rem;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+      transition: 0.2s;
+      box-shadow: 0 4px 14px rgba(0, 112, 209, 0.35);
+    }
+
+    .new-chat-btn:hover {
+      filter: brightness(1.1);
+    }
+
+    .history-label {
+      padding: 0.75rem 1rem 0.35rem;
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.14em;
+      color: var(--text-muted);
+      font-weight: 700;
+    }
+
+    #chat-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 0.35rem 0.65rem 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+    }
+
+    .chat-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.4rem;
+      padding: 0.55rem 0.75rem;
+      border-radius: 9px;
+      font-size: 0.86rem;
+      color: var(--text-muted);
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: 0.15s;
+    }
+
+    .chat-item:hover {
+      background: var(--surface);
+      color: var(--text);
+    }
+
+    .chat-item.active {
+      background: var(--surface-hover);
+      border-color: rgba(86, 168, 255, 0.45);
+      color: #fff;
+      font-weight: 600;
+    }
+
+    .chat-title {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      flex: 1;
+    }
+
+    .del-chat {
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      font-size: 0.9rem;
+      cursor: pointer;
+      padding: 0 0.25rem;
+      border-radius: 4px;
+      opacity: 0.65;
+    }
+
+    .del-chat:hover {
+      opacity: 1;
+      color: #ff7b7b;
+      background: rgba(255, 255, 255, 0.08);
+    }
+
+    /* Main Area */
+    .main-wrap {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      height: 100vh;
     }
 
     header {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 0.85rem 1.5rem;
+      padding: 0.8rem 1.25rem;
       border-bottom: 1px solid var(--border);
-      background: var(--bg);
-      gap: 1rem;
+      background: rgba(0, 21, 56, 0.55);
+      backdrop-filter: blur(10px);
+      gap: 0.75rem;
       flex-wrap: wrap;
     }
 
-    .brand {
-      font-size: 1.15rem;
-      font-weight: 600;
+    .header-left {
       display: flex;
       align-items: center;
-      gap: 0.5rem;
-      background: linear-gradient(90deg, #4285f4, #9b72cb, #d96570);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
+      gap: 0.75rem;
+    }
+
+    .toggle-btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      cursor: pointer;
+      font-size: 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: 0.2s;
+    }
+
+    .toggle-btn:hover {
+      background: var(--surface-hover);
+      border-color: var(--ps-glow);
+    }
+
+    /* Custom DQS Brand */
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-weight: 800;
+      font-size: 1.2rem;
+      letter-spacing: 0.22em;
+      color: #ffffff;
+      text-transform: uppercase;
+      user-select: none;
+    }
+
+    .brand-mark {
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      background: linear-gradient(135deg, #38a3ff, #0070d1);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.85rem;
+      font-weight: 900;
+      letter-spacing: 0;
+      color: #001538;
+      box-shadow: 0 0 16px rgba(56, 163, 255, 0.6);
+      transform: skewX(-6deg);
+    }
+
+    .brand span.tag {
+      font-size: 0.65rem;
+      letter-spacing: 0.1em;
+      padding: 0.18rem 0.45rem;
+      border-radius: 4px;
+      background: rgba(56, 163, 255, 0.18);
+      border: 1px solid rgba(110, 185, 255, 0.45);
+      color: #bde0ff;
+      font-weight: 600;
     }
 
     .controls {
@@ -61,25 +246,32 @@
       background: var(--surface);
       border: 1px solid var(--border);
       color: var(--text);
-      padding: 0.45rem 0.75rem;
-      border-radius: 999px;
+      padding: 0.45rem 0.85rem;
+      border-radius: 10px;
       font-size: 0.85rem;
-      width: 220px;
+      width: 210px;
       outline: none;
+      transition: border-color 0.2s;
     }
+
+    .controls input::placeholder { color: var(--text-muted); }
+    .controls input:focus { border-color: var(--ps-glow); }
 
     .btn-small {
       background: var(--surface);
       color: var(--text);
       border: 1px solid var(--border);
       padding: 0.45rem 0.9rem;
-      border-radius: 999px;
+      border-radius: 10px;
       font-size: 0.85rem;
       cursor: pointer;
       transition: 0.2s;
     }
 
-    .btn-small:hover { background: var(--surface-hover); }
+    .btn-small:hover {
+      background: var(--surface-hover);
+      border-color: var(--ps-glow);
+    }
 
     #chat-container {
       flex: 1;
@@ -105,12 +297,24 @@
       padding: 3rem 1rem;
     }
 
+    .welcome-badge {
+      display: inline-block;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.78rem;
+      letter-spacing: 0.25em;
+      color: #cbe6ff;
+      border: 1px solid rgba(110, 185, 255, 0.45);
+      background: rgba(0, 112, 209, 0.3);
+      padding: 0.3rem 0.8rem;
+      border-radius: 6px;
+      margin-bottom: 0.85rem;
+    }
+
     .welcome h2 {
       font-size: 2rem;
       margin: 0 0 0.5rem;
-      background: linear-gradient(90deg, #4285f4, #9b72cb, #d96570);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
+      color: #ffffff;
+      text-shadow: 0 2px 18px rgba(0, 112, 209, 0.5);
     }
 
     .welcome p { color: var(--text-muted); margin: 0; }
@@ -132,15 +336,17 @@
     .avatar {
       width: 32px;
       height: 32px;
-      border-radius: 50%;
+      border-radius: 8px;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 0.9rem;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.75rem;
       flex-shrink: 0;
-      background: linear-gradient(135deg, #4285f4, #9b72cb);
-      color: #fff;
-      font-weight: bold;
+      background: linear-gradient(135deg, #38a3ff, #0070d1);
+      color: #001538;
+      font-weight: 900;
+      box-shadow: 0 0 12px rgba(56, 163, 255, 0.45);
     }
 
     .bubble {
@@ -153,34 +359,45 @@
 
     .message.user .bubble {
       background: var(--user-bubble);
+      border: 1px solid rgba(120, 195, 255, 0.4);
       padding: 0.75rem 1.15rem;
-      border-radius: 20px 20px 4px 20px;
+      border-radius: 18px 18px 4px 18px;
+      color: #ffffff;
+      box-shadow: 0 4px 16px rgba(0, 20, 60, 0.35);
     }
 
     .message.ai .bubble {
-      padding: 0.25rem 0;
+      background: rgba(0, 24, 66, 0.5);
+      border: 1px solid rgba(86, 168, 255, 0.2);
+      padding: 0.75rem 1.05rem;
+      border-radius: 4px 18px 18px 18px;
       color: var(--text);
     }
 
     .input-area {
       padding: 0.75rem 1rem 0.65rem;
-      background: var(--bg);
+      background: transparent;
     }
 
     .input-box {
       max-width: 780px;
       margin: 0 auto;
-      background: var(--surface);
+      background: rgba(0, 24, 68, 0.75);
+      backdrop-filter: blur(12px);
       border: 1px solid var(--border);
-      border-radius: 28px;
+      border-radius: 18px;
       padding: 0.5rem 0.75rem 0.5rem 1.25rem;
       display: flex;
       align-items: flex-end;
       gap: 0.5rem;
-      transition: border-color 0.2s;
+      box-shadow: 0 8px 28px rgba(0, 10, 35, 0.45);
+      transition: border-color 0.2s, box-shadow 0.2s;
     }
 
-    .input-box:focus-within { border-color: var(--accent); }
+    .input-box:focus-within {
+      border-color: var(--ps-glow);
+      box-shadow: 0 0 0 3px rgba(56, 163, 255, 0.22);
+    }
 
     textarea {
       flex: 1;
@@ -196,24 +413,28 @@
       line-height: 1.4;
     }
 
+    textarea::placeholder { color: var(--text-muted); }
+
     #sendBtn {
-      background: var(--accent);
-      color: #000;
+      background: linear-gradient(135deg, #38a3ff, #0070d1);
+      color: #001538;
       border: none;
       width: 38px;
       height: 38px;
-      border-radius: 50%;
-      font-weight: bold;
+      border-radius: 12px;
+      font-weight: 900;
       font-size: 1.1rem;
       cursor: pointer;
       display: flex;
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
-      transition: transform 0.1s, opacity 0.2s;
+      transition: transform 0.1s, opacity 0.2s, box-shadow 0.2s;
     }
 
-    #sendBtn:hover { opacity: 0.9; }
+    #sendBtn:hover {
+      box-shadow: 0 0 14px rgba(56, 163, 255, 0.65);
+    }
     #sendBtn:active { transform: scale(0.94); }
     #sendBtn:disabled { opacity: 0.4; cursor: not-allowed; }
 
@@ -222,36 +443,57 @@
       font-size: 0.72rem;
       color: var(--text-muted);
       margin-top: 0.45rem;
-      opacity: 0.7;
+      opacity: 0.85;
+    }
+
+    @media (max-width: 720px) {
+      aside#sidebar {
+        position: fixed;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        z-index: 50;
+      }
     }
   </style>
 </head>
 <body>
 
-  <header>
-    <div class="brand">✦ DQS</div>
-    <div class="controls">
-      <input type="password" id="apiKey" placeholder="Paste sk-or-... OpenRouter key...">
-      <button class="btn-small" onclick="saveKey()">Save Key</button>
-      <button class="btn-small" onclick="clearChat()">+ New Chat</button>
+  <aside id="sidebar">
+    <div class="sidebar-header">
+      <button class="new-chat-btn" onclick="startNewChat()">+ New Chat</button>
     </div>
-  </header>
+    <div class="history-label">Saved Chats</div>
+    <div id="chat-list"></div>
+  </aside>
 
-  <div id="chat-container">
-    <div class="chat-inner" id="chat-feed">
-      <div class="welcome" id="welcome-screen">
-        <h2>Yo, what we working on?</h2>
-        <p>Drop your OpenRouter key (sk-or-...) up top and start chatting.</p>
+  <div class="main-wrap">
+    <header>
+      <div class="header-left">
+        <button class="toggle-btn" onclick="toggleSidebar()" title="Toggle Sidebar">☰</button>
+        <div class="brand">
+          <div class="brand-mark">D</div>
+          <span>DQS</span>
+          <span class="tag">SYS // AI</span>
+        </div>
       </div>
-    </div>
-  </div>
+      <div class="controls">
+        <input type="password" id="apiKey" placeholder="Paste sk-or-... OpenRouter key...">
+        <button class="btn-small" onclick="saveKey()">Save Key</button>
+      </div>
+    </header>
 
-  <div class="input-area">
-    <div class="input-box">
-      <textarea id="prompt" rows="1" placeholder="Ask DQS anything..."></textarea>
-      <button id="sendBtn" onclick="sendMessage()" title="Send">↑</button>
+    <div id="chat-container">
+      <div class="chat-inner" id="chat-feed"></div>
     </div>
-    <div class="footer-note">Powered by OpenRouter · Built with Gemini</div>
+
+    <div class="input-area">
+      <div class="input-box">
+        <textarea id="prompt" rows="1" placeholder="Ask DQS anything..."></textarea>
+        <button id="sendBtn" onclick="sendMessage()" title="Send">↑</button>
+      </div>
+      <div class="footer-note">Powered by OpenRouter · Built with Gemini</div>
+    </div>
   </div>
 
   <script>
@@ -260,113 +502,7 @@
     const chatContainer = document.getElementById('chat-container');
     const promptInput = document.getElementById('prompt');
     const sendBtn = document.getElementById('sendBtn');
+    const chatListEl = document.getElementById('chat-list');
+    const sidebarEl = document.getElementById('sidebar');
 
-    const SYSTEM_PROMPT = `You are DQS, a sharp, chill Gen Z AI collaborator with subtle wit. Lead directly with the answer—no robotic intros, greetings, or fluff. Keep casual replies concise, natural, and real, using light modern slang (like "bradar" or "son" when joking around) and occasional emojis when fitting, without overdoing it. For school, study, coding, or technical questions, give clear, structured, accurate explanations and step-by-step breakdowns. For discipline or mindset questions, keep it stoic, direct, and grounded in action.`;
-
-    let conversationHistory = [
-      { role: 'system', content: SYSTEM_PROMPT }
-    ];
-
-    keyInput.value = localStorage.getItem('openrouter_key') || '';
-
-    function saveKey() {
-      localStorage.setItem('openrouter_key', keyInput.value.trim());
-      alert('API key saved in your browser!');
-    }
-
-    function clearChat() {
-      conversationHistory = [
-        { role: 'system', content: SYSTEM_PROMPT }
-      ];
-      chatFeed.innerHTML = `
-        <div class="welcome" id="welcome-screen">
-          <h2>Yo, what we working on?</h2>
-          <p>Start a new conversation below.</p>
-        </div>`;
-    }
-
-    promptInput.addEventListener('input', function() {
-      this.style.height = 'auto';
-      this.style.height = Math.min(this.scrollHeight, 160) + 'px';
-    });
-
-    promptInput.addEventListener('keydown', function(e) {
-      if (e.key === 'Enter' && !e.shiftKey) {
-        e.preventDefault();
-        sendMessage();
-      }
-    });
-
-    function appendMessage(role, text) {
-      const welcome = document.getElementById('welcome-screen');
-      if (welcome) welcome.remove();
-
-      const msgDiv = document.createElement('div');
-      msgDiv.className = `message ${role}`;
-
-      if (role === 'ai') {
-        msgDiv.innerHTML = `
-          <div class="avatar">✦</div>
-          <div class="bubble"></div>
-        `;
-      } else {
-        msgDiv.innerHTML = `<div class="bubble"></div>`;
-      }
-
-      const bubble = msgDiv.querySelector('.bubble');
-      bubble.textContent = text;
-      chatFeed.appendChild(msgDiv);
-      chatContainer.scrollTop = chatContainer.scrollHeight;
-      return bubble;
-    }
-
-    async function sendMessage() {
-      const text = promptInput.value.trim();
-      const apiKey = keyInput.value.trim() || localStorage.getItem('openrouter_key') || '';
-      if (!text) return;
-
-      if (!apiKey) {
-        alert('Paste your OpenRouter API key (sk-or-...) at the top right first!');
-        return;
-      }
-
-      appendMessage('user', text);
-      conversationHistory.push({ role: 'user', content: text });
-
-      promptInput.value = '';
-      promptInput.style.height = 'auto';
-      sendBtn.disabled = true;
-
-      const aiBubble = appendMessage('ai', 'Thinking...');
-
-      try {
-        const res = await fetch('https://openrouter.ai/api/v1/chat/completions', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${apiKey}`
-          },
-          body: JSON.stringify({
-            model: 'openrouter/free',
-            messages: conversationHistory
-          })
-        });
-
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error?.message || `HTTP ${res.status}`);
-
-        const reply = data.choices[0].message.content;
-        aiBubble.textContent = reply;
-        conversationHistory.push({ role: 'assistant', content: reply });
-      } catch (err) {
-        aiBubble.textContent = 'Error: ' + err.message;
-        conversationHistory.pop();
-      } finally {
-        sendBtn.disabled = false;
-        chatContainer.scrollTop = chatContainer.scrollHeight;
-        promptInput.focus();
-      }
-    }
-  </script>
-</body>
-</html>
+    const SYSTEM_PROMPT = `You
